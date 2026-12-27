@@ -8,7 +8,8 @@ import {
   FolderKanban,
   CheckSquare,
   Users,
-  Settings,
+  UserRound,
+  Sparkles,
   Workflow,
 } from "lucide-react";
 
@@ -45,15 +46,20 @@ export default function WorkspaceSidebar({
     },
     {
       label: "Team",
-      href: `${basePath}/team`,
+      href: `${basePath}/members`,
       icon: Users,
+    },
+    {
+      label: "Profile",
+      href: `${basePath}/profile`,
+      icon: UserRound,
     },
     ...(role === "ADMIN"
       ? [
           {
-            label: "Settings",
-            href: `${basePath}/settings`,
-            icon: Settings,
+            label: "AI Assistant",
+            href: `${basePath}/ai`,
+            icon: Sparkles,
           },
         ]
       : []),

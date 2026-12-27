@@ -11,6 +11,9 @@ import {
   UserRound,
   Trash2,
   X,
+  BriefcaseBusiness,
+  Clock3,
+  Globe,
 } from "lucide-react";
 
 import { removeWorkspaceMemberAction } from "@/app/actions/workspace/removeMemberAction";
@@ -20,7 +23,20 @@ type Member = {
   name: string;
   email: string;
   imageUrl: string | null;
+  bio: string | null;
   jobTitle: string | null;
+  yearsOfExperience: number | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  portfolioUrl: string | null;
+  skills: {
+    id: string;
+    level: string;
+    skill: {
+      id: string;
+      name: string;
+    };
+  }[];
   role: "ADMIN" | "MEMBER";
 };
 
@@ -155,9 +171,9 @@ export default function MembersPageClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {members.map((member) => (
-              <div
+              <article
                 key={member.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:shadow-sm"
+                className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-sm"
               >
                 {/* Member information */}
                 <div className="flex items-start gap-3">
@@ -191,11 +207,95 @@ export default function MembersPageClient({
                   </div>
                 </div>
 
-                {/* Job title */}
-                <div className="mt-5 min-h-10">
-                  <p className="text-sm text-slate-600">
-                    {member.jobTitle || "No job title added"}
+                {/* Professional profile */}
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <BriefcaseBusiness
+                      size={15}
+                      className="shrink-0 text-blue-600"
+                    />
+                    <span>
+                      {member.jobTitle || "No job title added"}
+                    </span>
+                  </div>
+
+                  {member.yearsOfExperience !== null && (
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                      <Clock3
+                        size={15}
+                        className="shrink-0 text-blue-600"
+                      />
+                      <span>
+                        {member.yearsOfExperience}{" "}
+                        {member.yearsOfExperience === 1
+                          ? "year"
+                          : "years"}{" "}
+                        of experience
+                      </span>
+                    </div>
+                  )}
+
+                  <p className="line-clamp-3 min-h-12 text-sm leading-6 text-slate-600">
+                    {member.bio || "No profile bio added yet."}
                   </p>
+
+                  {member.skills.length > 0 && (
+                    <div>
+                      <p className="mb-2 text-xs font-medium text-slate-500">
+                        Skills
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {member.skills.map(({ id, skill }) => (
+                          <span
+                            key={id}
+                            className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700"
+                          >
+                            {skill.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(member.linkedinUrl ||
+                    member.githubUrl ||
+                    member.portfolioUrl) && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+                      {member.linkedinUrl && (
+                        <a
+                          href={member.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800"
+                        >
+                          <Globe size={14} />
+                          LinkedIn
+                        </a>
+                      )}
+                      {member.githubUrl && (
+                        <a
+                          href={member.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-900"
+                        >
+                          <Globe size={14} />
+                          GitHub
+                        </a>
+                      )}
+                      {member.portfolioUrl && (
+                        <a
+                          href={member.portfolioUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800"
+                        >
+                          <Globe size={14} />
+                          Portfolio
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Role and actions */}
@@ -227,7 +327,7 @@ export default function MembersPageClient({
                     </button>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}

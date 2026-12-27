@@ -1,3 +1,4 @@
+
 import { notFound } from "next/navigation";
 
 import { getWorkspaceAiProjects } from "@/lib/ai/getWorkspaceAiProjects";
@@ -21,9 +22,11 @@ export default async function AIPage({
   }
 
   return (
-    <AIChat
-      projects={projects}
-      workspaceId={workspaceId}
-    />
+    <div className="h-full min-h-0 w-full overflow-hidden">
+      <AIChat
+        projects={projects}
+        workspaceId={workspaceId}
+      />
+    </div>
   );
 }

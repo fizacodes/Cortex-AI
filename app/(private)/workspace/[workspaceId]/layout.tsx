@@ -1,8 +1,10 @@
 
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 
+import { auth } from "@/lib/auth";
 import { getWorkspaceAccess } from "@/lib/getWorkspaceAccess";
-import WorkspaceSidebar from "../_components/sidebar";
+import WorkspaceLayoutContent from "../_components/WorkspaceLayoutContent";
 
 type WorkspaceLayoutProps = {
   children: React.ReactNode;
@@ -17,6 +19,17 @@ export default async function WorkspaceLayout({
 }: WorkspaceLayoutProps) {
   const { workspaceId } = await params;
 
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    const callbackURL = `/workspace/${workspaceId}`;
+    redirect(
+      `/auth/signin?callbackURL=${encodeURIComponent(callbackURL)}`
+    );
+  }
+
   const access = await getWorkspaceAccess(workspaceId);
 
   if (!access) {
@@ -24,18 +37,12 @@ export default async function WorkspaceLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-white">
-      <WorkspaceSidebar
-        workspaceId={workspaceId}
-        workspaceName={access.workspace.name}
-        role={access.role}
-      />
-
-      <main className="min-w-0 flex-1 bg-white">
-        <div className="w-full px-6 py-8 sm:px-8 lg:px-10 xl:px-12">
-          {children}
-        </div>
-      </main>
-    </div>
+    <WorkspaceLayoutContent
+      workspaceId={workspaceId}
+      workspaceName={access.workspace.name}
+      role={access.role}
+    >
+      {children}
+    </WorkspaceLayoutContent>
   );
 }

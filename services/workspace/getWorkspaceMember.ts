@@ -24,7 +24,29 @@ export async function getWorkspaceMembers(workspaceId: string) {
           name: true,
           email: true,
           imageUrl: true,
+          bio: true,
           jobTitle: true,
+          yearsOfExperience: true,
+          linkedinUrl: true,
+          githubUrl: true,
+          portfolioUrl: true,
+          skills: {
+            select: {
+              id: true,
+              level: true,
+              skill: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+            orderBy: {
+              skill: {
+                name: "asc",
+              },
+            },
+          },
         },
       },
       role: true,
