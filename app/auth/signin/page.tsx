@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Loader2, Workflow } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -40,59 +41,104 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50 px-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-3xl font-bold text-slate-900">Sign in</h1>
-        <p className="mt-2 text-slate-600">Welcome back to Cortex AI.</p>
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
+        <div className="h-2 bg-gradient-to-r from-[#061521] via-[#0B2340] to-[#0F6CBD]" />
 
-        <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-          {error && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-              {error}
+        <div className="p-7 sm:p-9">
+          <div className="mb-8 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+              <Workflow size={22} />
+            </div>
+            <span className="text-lg font-bold tracking-tight text-slate-900">
+              Cortex AI
+            </span>
+          </div>
+
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              Welcome back
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Sign in to continue to your workspace.
             </p>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium" htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              className="mt-1 w-full rounded-lg border p-3"
-            />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              className="mt-1 w-full rounded-lg border p-3"
-            />
-          </div>
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+              >
+                {error}
+              </p>
+            )}
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-lg bg-blue-600 p-3 text-white disabled:opacity-50"
-          >
-            {pending ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
+            <div>
+              <label
+                className="block text-sm font-medium text-slate-700"
+                htmlFor="email"
+              >
+                Email address
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              />
+            </div>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{" "}
-          <Link className="font-medium text-blue-600" href="/auth/signup">
-            Sign up
-          </Link>
-        </p>
+            <div>
+              <label
+                className="block text-sm font-medium text-slate-700"
+                htmlFor="password"
+              >
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                required
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={pending}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F6CBD] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B2340] focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {pending ? (
+                <>
+                  <Loader2 size={17} className="animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight size={17} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="mt-7 text-center text-sm text-slate-600">
+            Don&apos;t have an account?{" "}
+            <Link
+              className="font-semibold text-[#0F6CBD] transition hover:text-[#0B2340]"
+              href="/auth/signup"
+            >
+              Create one
+            </Link>
+          </p>
+        </div>
       </div>
     </main>
   );

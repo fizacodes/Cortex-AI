@@ -61,5 +61,5 @@ export default async function ProfilePage({
   }
 
   // 3. Render profile
-  return <ProfileView profile={profile} />;
+  return <ProfileView profile={profile} workspaceId={workspaceId} />;
 }

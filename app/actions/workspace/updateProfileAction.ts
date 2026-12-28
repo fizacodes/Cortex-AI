@@ -4,6 +4,7 @@
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/getCurrentUser";
 import { profileSchema } from "@/lib/validations/profile";
+import { revalidatePath } from "next/cache";
 
 export type ProfileActionState = {
   success: boolean;
@@ -28,6 +29,7 @@ export async function updateProfileAction(
   // 2. Extract form data
   const experience = formData.get("yearsOfExperience");
   const skillsValue = formData.get("skills");
+  const workspaceId = formData.get("workspaceId");
 
   // 3. Parse skills
   let skills;
@@ -131,6 +133,13 @@ export async function updateProfileAction(
         )
       );
     });
+
+    revalidatePath("/", "layout");
+
+    if (typeof workspaceId === "string" && workspaceId.trim()) {
+      revalidatePath(`/workspace/${workspaceId}/profile`);
+      revalidatePath(`/workspace/${workspaceId}`, "layout");
+    }
 
     return {
       success: true,

@@ -1,12 +1,22 @@
 
 "use client";
 
-import { useState, useActionState } from "react";
+import { useEffect, useState, useActionState } from "react";
+import { useRouter } from "next/navigation";
 import {
   updateProfileAction,
   type ProfileActionState,
 } from "@/app/actions/workspace/updateProfileAction";
-import { Save, X, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Code2,
+  Link2,
+  Plus,
+  Save,
+  Trash2,
+  UserRound,
+  X,
+} from "lucide-react";
 
 type SkillLevel =
   | "BEGINNER"
@@ -20,6 +30,7 @@ type ProfileSkill = {
 };
 
 type ProfileFormProps = {
+  workspaceId: string;
   profile: {
     name: string;
     email: string;
@@ -48,19 +59,52 @@ const initialState: ProfileActionState = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-black outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F6CBD] focus:ring-2 focus:ring-blue-100";
 
 const selectClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-black outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0F6CBD] focus:ring-2 focus:ring-blue-100";
+
+function FormSectionHeading({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0F6CBD]">
+        <Icon size={20} />
+      </div>
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+          {title}
+        </h2>
+        <p className="mt-0.5 text-sm text-slate-600">{description}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function ProfileForm({
+  workspaceId,
   profile,
   onCancel,
 }: ProfileFormProps) {
+  const router = useRouter();
   const [state, formAction, isPending] = useActionState(
     updateProfileAction,
     initialState
   );
+
+  useEffect(() => {
+    if (!state.success) return;
+
+    router.refresh();
+    onCancel();
+  }, [state.success, router, onCancel]);
 
   // Convert database skills into editable form data
   const [skills, setSkills] = useState<ProfileSkill[]>(
@@ -111,17 +155,16 @@ export default function ProfileForm({
   }
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form action={formAction} className="space-y-6">
+      <input type="hidden" name="workspaceId" value={workspaceId} />
 
       {/* Personal Information */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Personal Information
-        </h2>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Update your basic profile details.
-        </p>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <FormSectionHeading
+          icon={UserRound}
+          title="Personal Information"
+          description="Update your basic profile details."
+        />
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
 
@@ -146,7 +189,7 @@ export default function ProfileForm({
             <input
               value={profile.email}
               disabled
-              className={`${inputClass} bg-slate-50 text-slate-500`}
+              className={`${inputClass} cursor-not-allowed bg-slate-100/80 text-slate-500`}
             />
           </div>
 
@@ -193,17 +236,15 @@ export default function ProfileForm({
             />
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Skills and Expertise */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Skills & Expertise
-        </h2>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Add your technical skills and select your proficiency level.
-        </p>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <FormSectionHeading
+          icon={Code2}
+          title="Skills & Expertise"
+          description="Add your technical skills and select your proficiency level."
+        />
 
         {/* Send skills to server action */}
         <input
@@ -231,7 +272,7 @@ export default function ProfileForm({
             type="button"
             onClick={handleAddSkill}
             disabled={!newSkill.trim() || skills.length >= 20}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F6CBD] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B5CAD] focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={17} />
             Add Skill
@@ -241,8 +282,8 @@ export default function ProfileForm({
         {/* Skills List */}
         <div className="mt-6 space-y-3">
           {skills.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center">
-              <p className="text-sm text-slate-500">
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 py-8 text-center">
+              <p className="text-sm font-medium text-slate-600">
                 No skills added yet.
               </p>
 
@@ -254,7 +295,7 @@ export default function ProfileForm({
             skills.map((skill, index) => (
               <div
                 key={`${skill.name}-${index}`}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 sm:flex-row sm:items-center"
               >
                 <p className="min-w-0 flex-1 text-sm font-semibold text-slate-900">
                   {skill.name}
@@ -282,7 +323,7 @@ export default function ProfileForm({
                     type="button"
                     onClick={() => handleRemoveSkill(index)}
                     aria-label={`Remove ${skill.name}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 text-red-500 transition hover:bg-red-50"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus:ring-4 focus:ring-rose-100"
                   >
                     <Trash2 size={17} />
                   </button>
@@ -295,19 +336,17 @@ export default function ProfileForm({
         <p className="mt-3 text-xs text-slate-400">
           You can add up to 20 skills.
         </p>
-      </div>
+      </section>
 
       {/* Social Links */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Social Links
-        </h2>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <FormSectionHeading
+          icon={Link2}
+          title="Social Links"
+          description="Add links to your professional profiles and portfolio."
+        />
 
-        <p className="mt-1 text-sm text-slate-500">
-          Add links to your professional profiles and portfolio.
-        </p>
-
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {[
             {
               label: "LinkedIn URL",
@@ -340,13 +379,15 @@ export default function ProfileForm({
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Messages */}
       {state.message && (
         <p
-          className={`text-sm ${
-            state.success ? "text-green-600" : "text-red-600"
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            state.success
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
           {state.message}
@@ -354,7 +395,7 @@ export default function ProfileForm({
       )}
 
       {state.errors && Object.keys(state.errors).length > 0 && (
-        <div className="space-y-1 text-sm text-red-600">
+        <div className="space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {Object.entries(state.errors).map(([field, messages]) => (
             <p key={field}>
               {field}: {messages?.[0]}
@@ -364,11 +405,11 @@ export default function ProfileForm({
       )}
 
       {/* Buttons */}
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
         <button
           type="button"
           onClick={onCancel}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100"
         >
           <X size={16} />
           Cancel
@@ -377,10 +418,11 @@ export default function ProfileForm({
         <button
           type="submit"
           disabled={isPending}
-          className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-lg bg-[#0F6CBD] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B5CAD] focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Save size={16} />
           {isPending ? "Saving..." : "Save Changes"}
+          {!isPending && <ArrowUpRight size={16} />}
         </button>
       </div>
     </form>
