@@ -12,12 +12,19 @@ export async function getWorkspaceProjects(workspaceId: string) {
     return null;
   }
 
-  // 2. Fetch workspace projects
+  // 2. Fetch projects with creator information and task counts
   const projects = await prisma.project.findMany({
     where: {
       workspaceId,
     },
     include: {
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+          imageUrl: true,
+        },
+      },
       _count: {
         select: {
           tasks: true,

@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -12,9 +13,9 @@ import {
   CalendarDays,
   FolderKanban,
   UserRound,
-  Trash2,
-  ArrowUpRight,
   Filter,
+  ArrowUpRight,
+  ClipboardList,
 } from "lucide-react";
 
 type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE";
@@ -34,31 +35,17 @@ type WorkspaceTask = {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: Date | string | null;
-  estimatedHours: number | null;
-  actualHours: number | null;
   projectId: string;
-  createdById: string;
   assigneeId: string | null;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-
   project: {
     id: string;
     name: string;
   };
-
   assignee: {
     id: string;
     name: string;
-    email: string;
     imageUrl: string | null;
   } | null;
-
-  createdBy: {
-    id: string;
-    name: string;
-    email: string;
-  };
 };
 
 type TasksPageClientProps = {
@@ -77,15 +64,16 @@ const filters: { label: string; value: FilterStatus }[] = [
 ];
 
 const statusStyles: Record<TaskStatus, string> = {
-  TODO: "bg-slate-100 text-slate-600",
-  IN_PROGRESS: "bg-blue-50 text-blue-700",
-  DONE: "bg-emerald-50 text-emerald-700",
+  TODO: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+  IN_PROGRESS:
+    "bg-[#EAF2FA] text-[#174B80] ring-1 ring-[#C5D9EF]",
+  DONE: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
 };
 
 const priorityStyles: Record<TaskPriority, string> = {
-  LOW: "bg-slate-100 text-slate-600",
-  MEDIUM: "bg-amber-50 text-amber-700",
-  HIGH: "bg-rose-50 text-rose-700",
+  LOW: "bg-slate-100 text-slate-700",
+  MEDIUM: "bg-orange-50 text-orange-800 ring-1 ring-orange-200",
+  HIGH: "bg-rose-50 text-rose-800 ring-1 ring-rose-200",
 };
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -124,8 +112,8 @@ function isOverdue(task: WorkspaceTask) {
   const dueDate = new Date(task.dueDate);
   const today = new Date();
 
-  today.setHours(0, 0, 0, 0);
   dueDate.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
 
   return dueDate < today;
 }
@@ -154,369 +142,457 @@ export default function TasksPageClient({
     (task) => task.status === "TODO"
   ).length;
 
-  const filteredTasks = useMemo(() => {
-    return tasks.filter((task) => {
-      const matchesStatus =
-        activeFilter === "ALL" ||
-        task.status === activeFilter;
+  const query = searchQuery.trim().toLowerCase();
 
-      const query = searchQuery.toLowerCase().trim();
+  const filteredTasks = tasks.filter((task) => {
+    const matchesStatus =
+      activeFilter === "ALL" ||
+      task.status === activeFilter;
 
-      const matchesSearch =
-        !query ||
-        task.title.toLowerCase().includes(query) ||
-        task.project.name.toLowerCase().includes(query) ||
-        task.description?.toLowerCase().includes(query) ||
-        task.assignee?.name.toLowerCase().includes(query);
+    const matchesSearch =
+      !query ||
+      task.title.toLowerCase().includes(query) ||
+      task.project.name.toLowerCase().includes(query) ||
+      task.description?.toLowerCase().includes(query) ||
+      task.assignee?.name.toLowerCase().includes(query);
 
-      return matchesStatus && matchesSearch;
-    });
-  }, [tasks, activeFilter, searchQuery]);
+    return matchesStatus && matchesSearch;
+  });
+
+  const stats = [
+    {
+      label: "Total Tasks",
+      value: tasks.length,
+      description: "Across all projects",
+      icon: ListTodo,
+      color: "blue",
+      iconStyle: "bg-[#EAF2FA] text-[#174B80]",
+      accent: "bg-gradient-to-r from-[#2463A6] to-[#174B80]",
+      valueStyle: "text-[#174B80]",
+    },
+    {
+      label: "To Do",
+      value: todoTasks,
+      description: "Awaiting progress",
+      icon: Circle,
+      color: "amber",
+      iconStyle: "bg-amber-50 text-amber-600",
+      accent: "bg-gradient-to-r from-amber-400 to-orange-500",
+      valueStyle: "text-amber-700",
+    },
+    {
+      label: "In Progress",
+      value: inProgressTasks,
+      description: "Currently being worked on",
+      icon: Clock3,
+      color: "violet",
+      iconStyle: "bg-violet-50 text-violet-600",
+      accent: "bg-gradient-to-r from-violet-500 to-indigo-500",
+      valueStyle: "text-violet-700",
+    },
+    {
+      label: "Completed",
+      value: completedTasks,
+      description: "Successfully finished",
+      icon: CheckCircle2,
+      color: "emerald",
+      iconStyle: "bg-emerald-50 text-emerald-600",
+      accent: "bg-gradient-to-r from-emerald-400 to-teal-500",
+      valueStyle: "text-emerald-700",
+    },
+  ];
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="min-h-full space-y-7 bg-[#F5F8FC]/60">
 
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Link
-              href={`/workspace/${workspaceId}`}
-              className="hover:text-blue-600"
-            >
+      {/* Page Header */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#D8E3F0] bg-gradient-to-r from-[#EDF4FC] via-white to-[#F0F5FC] px-6 py-6 sm:px-8">
+
+        <div className="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-[#2463A6]/10 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-[#174B80]">
+              <FolderKanban size={15} />
               Workspace
-            </Link>
-            <span>/</span>
-            <span className="text-slate-700">Tasks</span>
+              <span className="text-[#9AAEC3]">/</span>
+              Task Management
+            </div>
+
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#172B43] sm:text-[34px]">
+              {isAdmin ? "Workspace Tasks" : "My Tasks"}
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-[#52657A]">
+              {isAdmin
+                ? "Manage team assignments, monitor task progress, and keep every project moving forward."
+                : "Stay on top of your assignments, track your progress, and get things done."}
+            </p>
           </div>
 
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-            {isAdmin ? "Workspace Tasks" : "My Tasks"}
-          </h1>
+          <div className="flex w-fit shrink-0 items-center gap-3 rounded-xl border border-[#C9D9EB] bg-white/90 px-4 py-3 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EAF2FA] text-[#174B80]">
+              <ListTodo size={21} />
+            </div>
 
-          <p className="mt-1 text-sm text-slate-500">
-            {isAdmin
-              ? "Manage and track tasks across all workspace projects."
-              : "View and manage the tasks assigned to you."}
-          </p>
-        </div>
+            <div>
+              <p className="text-xl font-extrabold leading-tight text-[#172B43]">
+                {tasks.length}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-[#64748B]">
+                {tasks.length === 1 ? "Total task" : "Total tasks"}
+              </p>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          <ListTodo size={17} />
-          <span>
-            {tasks.length} {tasks.length === 1 ? "Task" : "Tasks"}
-          </span>
         </div>
-      </div>
+      </section>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
-        <StatCard
-          label="Total Tasks"
-          value={tasks.length}
-          icon={<ListTodo size={19} />}
-          iconClass="bg-slate-100 text-slate-600"
-        />
-
-        <StatCard
-          label="To Do"
-          value={todoTasks}
-          icon={<Circle size={19} />}
-          iconClass="bg-slate-100 text-slate-600"
-        />
-
-        <StatCard
-          label="In Progress"
-          value={inProgressTasks}
-          icon={<Clock3 size={19} />}
-          iconClass="bg-blue-50 text-blue-600"
-        />
-
-        <StatCard
-          label="Completed"
-          value={completedTasks}
-          icon={<CheckCircle2 size={19} />}
-          iconClass="bg-emerald-50 text-emerald-600"
-        />
-
-      </div>
-
-      {/* Task Section */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-
-        {/* Filters and Search */}
-        <div className="border-b border-slate-200 p-4 sm:p-5">
-
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
-            <div className="flex flex-wrap items-center gap-2">
-              {filters.map((filter) => {
-                const isActive = activeFilter === filter.value;
-
-                return (
-                  <button
-                    key={filter.value}
-                    onClick={() => setActiveFilter(filter.value)}
-                    className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                      isActive
-                        ? "bg-slate-900 text-white"
-                        : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    {filter.label}
-                    {filter.value === "ALL" && (
-                      <span className="ml-2 opacity-70">
-                        {tasks.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="relative w-full lg:max-w-xs">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-
-              <input
-                type="text"
-                placeholder="Search tasks..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
-              />
-            </div>
-
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight text-[#172B43]">
+              Task Overview
+            </h2>
+            <p className="mt-1 text-sm font-medium text-[#64748B]">
+              Monitor your task distribution and progress.
+            </p>
           </div>
         </div>
 
-        {/* Table Header */}
-        <div className="hidden grid-cols-12 gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 lg:grid">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
 
-          <div className="col-span-4">Task</div>
-          <div className="col-span-2">Project</div>
-          <div className="col-span-2">Assignee</div>
-          <div className="col-span-1">Priority</div>
-          <div className="col-span-2">Due Date</div>
-          <div className="col-span-1 text-right">Status</div>
-
-        </div>
-
-        {/* Task Rows */}
-        {filteredTasks.length > 0 ? (
-          <div className="divide-y divide-slate-100">
-
-            {filteredTasks.map((task) => (
+            return (
               <div
-                key={task.id}
-                className="grid grid-cols-1 gap-4 px-5 py-5 transition hover:bg-slate-50/60 lg:grid-cols-12 lg:items-center lg:gap-4"
+                key={stat.label}
+                className="group relative overflow-hidden rounded-xl border border-[#D6E0EB] bg-white p-5 shadow-[0_2px_8px_rgba(23,43,67,0.035)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A9C2DE] hover:shadow-[0_8px_22px_rgba(23,43,67,0.08)]"
               >
+                <div className={`absolute left-0 top-0 h-1 w-full ${stat.accent}`} />
 
-                {/* Task Information */}
-                <div className="min-w-0 lg:col-span-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-[#25364A]">
+                    {stat.label}
+                  </p>
 
-                  <div className="flex items-start gap-3">
-
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                      <ListTodo size={17} />
-                    </div>
-
-                    <div className="min-w-0">
-                      <Link
-                        href={`/workspace/${workspaceId}/projects/${task.projectId}`}
-                        className="font-medium text-slate-900 transition hover:text-blue-600"
-                      >
-                        {task.title}
-                      </Link>
-
-                      {task.description && (
-                        <p className="mt-1 line-clamp-1 text-xs text-slate-500">
-                          {task.description}
-                        </p>
-                      )}
-
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
-                          {typeLabels[task.type]}
-                        </span>
-
-                        {task.status === "DONE" && (
-                          <span className="text-xs text-emerald-600">
-                            Completed
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.iconStyle} transition-transform duration-200 group-hover:scale-105`}
+                  >
+                    <Icon size={21} strokeWidth={2.2} />
                   </div>
                 </div>
 
-                {/* Project */}
-                <div className="flex items-center gap-2 text-sm text-slate-600 lg:col-span-2">
-                  <FolderKanban
-                    size={15}
-                    className="shrink-0 text-slate-400"
-                  />
+                <p className={`mt-5 text-3xl font-extrabold tracking-tight ${stat.valueStyle}`}>
+                  {stat.value}
+                </p>
 
-                  <span className="truncate">
-                    {task.project.name}
-                  </span>
-                </div>
-
-                {/* Assignee */}
-                <div className="flex items-center gap-2 lg:col-span-2">
-
-                  {task.assignee?.imageUrl ? (
-                    <img
-                      src={task.assignee.imageUrl}
-                      alt={task.assignee.name}
-                      className="h-7 w-7 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
-                      {task.assignee?.name?.charAt(0).toUpperCase() ?? (
-                        <UserRound size={14} />
-                      )}
-                    </div>
-                  )}
-
-                  <span className="truncate text-sm text-slate-600">
-                    {task.assignee?.name ?? "Unassigned"}
-                  </span>
-
-                </div>
-
-                {/* Priority */}
-                <div className="lg:col-span-1">
-                  <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${priorityStyles[task.priority]}`}>
-                    {priorityLabels[task.priority]}
-                  </span>
-                </div>
-
-                {/* Due Date */}
-                <div className="flex items-center gap-2 text-sm lg:col-span-2">
-                  <CalendarDays
-                    size={15}
-                    className="shrink-0 text-slate-400"
-                  />
-
-                  <span className={
-                    isOverdue(task)
-                      ? "font-medium text-rose-600"
-                      : "text-slate-500"
-                  }>
-                    {formatDate(task.dueDate)}
-                    {isOverdue(task) && " · Overdue"}
-                  </span>
-                </div>
-
-                {/* Status and Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-1 lg:justify-end">
-
-                  <span className={`rounded-md px-2 py-1 text-xs font-medium ${statusStyles[task.status]}`}>
-                    {statusLabels[task.status]}
-                  </span>
-
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      disabled
-                      title="Delete action will be connected next"
-                      className="rounded-lg p-2 text-slate-400 opacity-50"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-
-                  {!isAdmin && task.status !== "DONE" && (
-                    <button
-                      type="button"
-                      disabled
-                      title="Completion action will be connected next"
-                      className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-700 opacity-50"
-                    >
-                      <CheckCircle2 size={14} className="mr-1 inline" />
-                      Complete
-                    </button>
-                  )}
-
-                </div>
-
+                <p className="mt-1.5 text-xs font-semibold text-[#64748B]">
+                  {stat.description}
+                </p>
               </div>
-            ))}
+            );
+          })}
+        </div>
+      </section>
 
+      {/* Task List */}
+      <section className="overflow-hidden rounded-2xl border border-[#D5DFEA] bg-white shadow-[0_3px_12px_rgba(23,43,67,0.035)]">
+
+        {/* Section Heading and Search */}
+        <div className="flex flex-col justify-between gap-4 px-5 py-5 sm:px-6 lg:flex-row lg:items-center">
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FA] text-[#174B80]">
+              <ClipboardList size={22} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-extrabold text-[#172B43]">
+                {isAdmin ? "All Tasks" : "Assigned to Me"}
+              </h2>
+
+              <p className="mt-1 text-sm font-medium text-[#64748B]">
+                {isAdmin
+                  ? "View and manage tasks across your workspace."
+                  : "Tasks assigned to you across all projects."}
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full lg:max-w-[330px]">
+            <Search
+              size={18}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71849A]"
+            />
+
+            <input
+              type="text"
+              placeholder="Search tasks or projects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-xl border border-[#CBD8E6] bg-[#F8FAFD] py-3 pl-10 pr-4 text-sm font-medium text-[#172B43] outline-none transition placeholder:font-normal placeholder:text-[#8998A9] focus:border-[#2463A6] focus:bg-white focus:ring-4 focus:ring-[#2463A6]/10"
+            />
+          </div>
+
+        </div>
+
+        {/* Filter Bar */}
+        <div className="flex flex-col justify-between gap-3 border-y border-[#E2E9F1] bg-[#F8FAFD] px-5 py-3 sm:flex-row sm:items-center sm:px-6">
+
+          <div className="flex flex-wrap items-center gap-2">
+            {filters.map((filter) => {
+              const isActive = activeFilter === filter.value;
+
+              const count =
+                filter.value === "ALL"
+                  ? tasks.length
+                  : tasks.filter(
+                      (task) => task.status === filter.value
+                    ).length;
+
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.value)}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-bold transition-all duration-200 ${
+                    isActive
+                      ? "bg-gradient-to-r from-[#2463A6] to-[#174B80] text-white shadow-[0_3px_8px_rgba(23,75,128,0.2)]"
+                      : "bg-transparent text-[#52657A] hover:bg-[#EAF2FA] hover:text-[#174B80]"
+                  }`}
+                >
+                  {filter.label}
+
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-[#E7EDF5] text-[#52657A]"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-xs font-semibold text-[#718096]">
+            Showing {filteredTasks.length} of {tasks.length} tasks
+          </p>
+
+        </div>
+
+        {/* Table */}
+        {filteredTasks.length > 0 ? (
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[1000px] border-collapse text-left">
+
+              <thead>
+                <tr className="bg-[#F3F6FA]">
+                  <th className="w-[29%] px-6 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Task Details
+                  </th>
+
+                  <th className="w-[16%] px-4 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Project
+                  </th>
+
+                  <th className="w-[17%] px-4 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Assignee
+                  </th>
+
+                  <th className="w-[11%] px-4 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Priority
+                  </th>
+
+                  <th className="w-[15%] px-4 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Due Date
+                  </th>
+
+                  <th className="w-[12%] px-4 py-4 text-xs font-extrabold uppercase tracking-wider text-[#465970]">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#E8EDF3]">
+                {filteredTasks.map((task) => (
+                  <tr
+                    key={task.id}
+                    className="group transition-colors duration-150 hover:bg-[#F5F9FE]"
+                  >
+
+                    {/* Task */}
+                    <td className="px-6 py-4">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FA] text-[#174B80] transition-colors group-hover:bg-[#DCEAF8]">
+                          <ListTodo size={19} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <Link
+                            href={`/workspace/${workspaceId}/projects/${task.projectId}`}
+                            className="text-sm font-bold text-[#172B43] transition hover:text-[#2463A6]"
+                          >
+                            {task.title}
+                          </Link>
+
+                          {task.description && (
+                            <p className="mt-1 max-w-[260px] truncate text-xs font-medium leading-5 text-[#718096]">
+                              {task.description}
+                            </p>
+                          )}
+
+                          <span className="mt-2 inline-flex rounded-md bg-[#EEF3F9] px-2 py-1 text-[11px] font-bold text-[#46617F]">
+                            {typeLabels[task.type]}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Project */}
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FB] text-[#2463A6]">
+                          <FolderKanban size={16} />
+                        </div>
+
+                        <span className="truncate text-sm font-bold text-[#26384D]">
+                          {task.project.name}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Assignee */}
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2.5">
+                        {task.assignee?.imageUrl ? (
+                          <img
+                            src={task.assignee.imageUrl}
+                            alt={task.assignee.name}
+                            className="h-8 w-8 shrink-0 rounded-full border-2 border-white object-cover shadow-sm"
+                          />
+                        ) : (
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF2FA] text-[#174B80]">
+                            {task.assignee ? (
+                              <span className="text-xs font-extrabold">
+                                {task.assignee.name
+                                  .charAt(0)
+                                  .toUpperCase()}
+                              </span>
+                            ) : (
+                              <UserRound size={16} />
+                            )}
+                          </div>
+                        )}
+
+                        <span className="truncate text-sm font-semibold text-[#26384D]">
+                          {task.assignee?.name ?? "Unassigned"}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Priority */}
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-bold ${priorityStyles[task.priority]}`}
+                      >
+                        {priorityLabels[task.priority]}
+                      </span>
+                    </td>
+
+                    {/* Due Date */}
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2">
+                        <CalendarDays
+                          size={16}
+                          className={
+                            isOverdue(task)
+                              ? "shrink-0 text-rose-600"
+                              : "shrink-0 text-[#6683A2]"
+                          }
+                        />
+
+                        <div>
+                          <p
+                            className={`text-sm font-semibold ${
+                              isOverdue(task)
+                                ? "text-rose-700"
+                                : "text-[#26384D]"
+                            }`}
+                          >
+                            {formatDate(task.dueDate)}
+                          </p>
+
+                          {isOverdue(task) && (
+                            <p className="mt-0.5 text-[11px] font-bold text-rose-600">
+                              Overdue
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold ${statusStyles[task.status]}`}
+                      >
+                        {statusLabels[task.status]}
+                      </span>
+                    </td>
+
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
 
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-              <Filter size={24} />
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EAF2FA] to-[#DCEAF8] text-[#174B80]">
+              {searchQuery || activeFilter !== "ALL" ? (
+                <Filter size={26} />
+              ) : (
+                <ClipboardList size={27} />
+              )}
             </div>
 
-            <h3 className="mt-4 font-semibold text-slate-900">
-              No tasks found
+            <h3 className="mt-5 text-lg font-extrabold text-[#172B43]">
+              {searchQuery || activeFilter !== "ALL"
+                ? "No matching tasks"
+                : "No tasks available yet"}
             </h3>
 
-            <p className="mt-1 max-w-sm text-sm text-slate-500">
-              {searchQuery
-                ? "Try adjusting your search or filters."
-                : "Tasks will appear here once they are created for your workspace."}
+            <p className="mt-2 max-w-sm text-sm font-medium leading-6 text-[#718096]">
+              {searchQuery || activeFilter !== "ALL"
+                ? "We couldn't find tasks matching your search or selected filter. Try changing your criteria."
+                : isAdmin
+                  ? "Tasks created in your workspace will appear here. Start by adding tasks to your projects."
+                  : "Once tasks are assigned to you, they will appear here."}
             </p>
 
             {(searchQuery || activeFilter !== "ALL") && (
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery("");
                   setActiveFilter("ALL");
                 }}
-                className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#2463A6] to-[#174B80] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 Clear filters
+                <ArrowUpRight size={16} />
               </button>
             )}
 
           </div>
         )}
-
-      </div>
-
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon,
-  iconClass,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  iconClass: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-
-      <div className="flex items-center justify-between">
-
-        <p className="text-sm font-medium text-slate-500">
-          {label}
-        </p>
-
-        <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${iconClass}`}>
-          {icon}
-        </div>
-
-      </div>
-
-      <p className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
-        {value}
-      </p>
-
+      </section>
     </div>
   );
 }

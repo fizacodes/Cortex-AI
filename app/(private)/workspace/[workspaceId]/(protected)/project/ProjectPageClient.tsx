@@ -1,15 +1,13 @@
+
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   FolderKanban,
   Plus,
-  CalendarDays,
-  ListTodo,
   X,
-  ArrowUpRight,
   Trash2,
   AlertTriangle,
   Clock3,
@@ -18,8 +16,13 @@ import {
   PauseCircle,
   Ban,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Minus,
+  CalendarDays,
+  ListTodo,
+  ChevronDown,
+  UserRound,
 } from "lucide-react";
 
 import CreateProjectForm from "./ProjectForm";
@@ -31,9 +34,14 @@ type Project = {
   description: string | null;
   status: "PLANNING" | "ACTIVE" | "COMPLETED" | "ON_HOLD" | "CANCELLED";
   priority: "LOW" | "MEDIUM" | "HIGH";
-  startDate: Date | null;
-  dueDate: Date | null;
-  createdAt: Date;
+  startDate: Date | string | null;
+  dueDate: Date | string | null;
+  createdAt: Date | string;
+  createdBy: {
+    id: string;
+    name: string;
+    imageUrl: string | null;
+  };
   _count: {
     tasks: number;
   };
@@ -45,35 +53,45 @@ type ProjectsPageClientProps = {
   projects: Project[];
 };
 
+type DeleteState = {
+  success: boolean;
+  message: string;
+};
+
+const initialDeleteState: DeleteState = {
+  success: false,
+  message: "",
+};
+
 const statusConfig = {
   PLANNING: {
     label: "Planning",
     icon: Clock3,
-    style: "bg-slate-100 text-slate-600 border-slate-200",
-    dot: "bg-slate-400",
+    style: "bg-slate-100 text-slate-700 border-slate-200",
+    dot: "bg-slate-500",
   },
   ACTIVE: {
     label: "Active",
     icon: CircleDot,
-    style: "bg-blue-50 text-blue-700 border-blue-100",
-    dot: "bg-blue-500",
+    style: "bg-blue-50 text-blue-700 border-blue-200",
+    dot: "bg-blue-600",
   },
   COMPLETED: {
     label: "Completed",
     icon: CheckCircle2,
-    style: "bg-emerald-50 text-emerald-700 border-emerald-100",
-    dot: "bg-emerald-500",
+    style: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-600",
   },
   ON_HOLD: {
     label: "On Hold",
     icon: PauseCircle,
-    style: "bg-amber-50 text-amber-700 border-amber-100",
+    style: "bg-amber-50 text-amber-700 border-amber-200",
     dot: "bg-amber-500",
   },
   CANCELLED: {
     label: "Cancelled",
     icon: Ban,
-    style: "bg-red-50 text-red-600 border-red-100",
+    style: "bg-red-50 text-red-700 border-red-200",
     dot: "bg-red-500",
   },
 };
@@ -82,12 +100,12 @@ const priorityConfig = {
   LOW: {
     label: "Low",
     icon: ArrowDown,
-    style: "text-slate-500",
+    style: "text-slate-600",
   },
   MEDIUM: {
     label: "Medium",
     icon: Minus,
-    style: "text-blue-600",
+    style: "text-blue-700",
   },
   HIGH: {
     label: "High",
@@ -106,6 +124,15 @@ function formatDate(date: Date | string | null) {
   }).format(new Date(date));
 }
 
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
 export default function ProjectsPageClient({
   workspaceId,
   role,
@@ -115,86 +142,53 @@ export default function ProjectsPageClient({
 
   const [showForm, setShowForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
+  const [visibleCount, setVisibleCount] = useState(20);
 
-  async function handleDeleteProject() {
-    if (!selectedProject || isDeleting) return;
-
-    setIsDeleting(true);
-    setDeleteError("");
-
-    try {
-      const result = await deleteProjectAction({
-        projectId: selectedProject.id,
-        workspaceId,
-      });
-
-      if (!result.success) {
-        setDeleteError(result.message);
-        return;
-      }
-
-      setSelectedProject(null);
-      router.refresh();
-    } catch {
-      setDeleteError("Something went wrong. Please try again.");
-    } finally {
-      setIsDeleting(false);
-    }
-  }
-
-  function openDeleteDialog(project: Project) {
-    setSelectedProject(project);
-    setDeleteError("");
-  }
-
-  function closeDeleteDialog() {
-    if (isDeleting) return;
-
-    setSelectedProject(null);
-    setDeleteError("");
-  }
+  const visibleProjects = projects.slice(0, visibleCount);
+  const hasMoreProjects = visibleCount < projects.length;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <div className="mx-auto w-full max-w-[1500px] px-5 py-9 sm:px-8 lg:px-10 lg:py-11">
-
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto w-full max-w-[1500px] px-2 py-2 sm:px-4 lg:px-4 lg:py-4">
+<button
+  type="button"
+  onClick={() => router.back()}
+  className="inline-flex items-center  gap-2 rounded-lg bg-gradient-to-r from-[#2463A6] to-[#174B80] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110"
+>
+  <ArrowLeft size={17} />
+  Previous
+</button>
         {/* Page Header */}
-        <div className="mb-9 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50">
-              <FolderKanban size={23} className="text-blue-600" />
-            </div>
+        <header className="mb-9 flex flex-col justify-between gap-5 border-b border-slate-200 pb-7 sm:flex-row sm:items-center">
+          <div>
+          
 
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                Projects
-              </h1>
+            <h1 className="text-3xl mt-2 font-bold tracking-tight text-slate-950">
+              Projects
+            </h1>
 
-              <p className="mt-1.5 text-sm text-slate-500">
-                Organize your work and keep track of project progress.
-              </p>
-            </div>
+            <p className="mt-2 text-sm text-slate-500">
+              Organize your work and keep track of project progress.
+            </p>
           </div>
 
           {role === "ADMIN" && (
             <button
               type="button"
-              onClick={() => setShowForm((prev) => !prev)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98]"
+              onClick={() => setShowForm((previous) => !previous)}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:self-center"
             >
               {showForm ? <X size={18} /> : <Plus size={18} />}
               {showForm ? "Close Form" : "New Project"}
             </button>
           )}
-        </div>
+        </header>
 
         {/* Create Project Form */}
         {showForm && role === "ADMIN" && (
-          <div className="mb-9 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-6 py-5 sm:px-8">
-              <h2 className="text-lg font-semibold text-slate-900">
+          <section className="mb-9 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="border-b border-slate-200 px-6 py-5">
+              <h2 className="text-lg font-bold text-slate-900">
                 Create a New Project
               </h2>
               <p className="mt-1 text-sm text-slate-500">
@@ -202,330 +196,438 @@ export default function ProjectsPageClient({
               </p>
             </div>
 
-            <div className="p-6 sm:p-8">
+            <div className="p-6 sm:p-7">
               <CreateProjectForm workspaceId={workspaceId} />
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Projects Heading */}
-        <div className="mb-6 flex items-end justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              All Projects
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Browse and manage your workspace projects.
-            </p>
+        {/* Projects Section */}
+        <section>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                All Projects
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Browse and manage your workspace projects.
+              </p>
+            </div>
+
+            <span className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700">
+              {projects.length}{" "}
+              {projects.length === 1 ? "Project" : "Projects"}
+            </span>
           </div>
 
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
-            {projects.length} {projects.length === 1 ? "Project" : "Projects"}
-          </span>
-        </div>
-
-        {/* Projects Grid */}
-        {projects.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {projects.map((project) => {
-              const status = statusConfig[project.status];
-              const priority = priorityConfig[project.priority];
-
-              const StatusIcon = status.icon;
-              const PriorityIcon = priority.icon;
-
-              return (
-                <article
-                  key={project.id}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-200/60"
-                >
-                  {/* Top Accent */}
-                  <div className="h-1 w-full bg-gradient-to-r from-blue-500 via-blue-400 to-cyan-400 opacity-70 transition group-hover:opacity-100" />
-
-                  <div className="p-6 sm:p-7">
-
-                    {/* Card Header */}
-                    <div className="flex items-start justify-between gap-4">
-                      <Link
-                        href={`/workspace/${workspaceId}/project/${project.id}`}
-                        className="flex min-w-0 flex-1 items-center gap-4"
-                      >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 transition group-hover:bg-blue-100">
-                          <FolderKanban
-                            size={23}
-                            className="text-blue-600"
-                          />
-                        </div>
-
-                        <div className="min-w-0">
-                          <h3 className="truncate text-base font-bold text-slate-900 transition group-hover:text-blue-600">
-                            {project.name}
-                          </h3>
-
-                          <p className="mt-1 text-xs text-slate-400">
-                            Created {formatDate(project.createdAt)}
-                          </p>
-                        </div>
-                      </Link>
-
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${status.style}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-                          {status.label}
-                        </span>
+          {projects.length > 0 ? (
+            <>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[1050px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50">
+                        <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Project
+                        </th>
+                        <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Status
+                        </th>
+                        <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Priority
+                        </th>
+                        <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Tasks
+                        </th>
+                        <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Created By
+                        </th>
+                        <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Due Date
+                        </th>
 
                         {role === "ADMIN" && (
-                          <button
-                            type="button"
-                            onClick={() => openDeleteDialog(project)}
-                            aria-label={`Delete ${project.name}`}
-                            title="Delete project"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <th className="px-5 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-700">
+                            Action
+                          </th>
                         )}
-                      </div>
-                    </div>
+                      </tr>
+                    </thead>
 
-                    {/* Description */}
-                    <Link
-                      href={`/workspace/${workspaceId}/project/${project.id}`}
-                      className="block"
-                    >
-                      <p className="mt-6 min-h-[48px] text-sm leading-6 text-slate-500">
-                        {project.description || "No description provided for this project."}
-                      </p>
+                    <tbody className="divide-y divide-slate-100">
+                      {visibleProjects.map((project) => {
+                        const status = statusConfig[project.status];
+                        const priority = priorityConfig[project.priority];
 
-                      {/* Project Details */}
-                      <div className="mt-6 grid grid-cols-3 divide-x divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/70 py-4">
-                        <div className="px-3 sm:px-4">
-                          <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
-                            <ListTodo size={15} />
-                            Tasks
-                          </div>
+                        const PriorityIcon = priority.icon;
 
-                          <p className="text-lg font-bold text-slate-800">
-                            {project._count.tasks}
-                          </p>
-                        </div>
+                        return (
+                          <tr
+                            key={project.id}
+                            onClick={() =>
+                              router.push(
+                                `/workspace/${workspaceId}/project/${project.id}`
+                              )
+                            }
+                            className="group cursor-pointer transition-colors hover:bg-slate-50"
+                          >
+                            {/* Project */}
+                            <td className="px-6 py-4">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#174B80] text-white">
+                                  <FolderKanban size={19} />
+                                </div>
 
-                        <div className="px-3 sm:px-4">
-                          <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
-                            <CalendarDays size={15} />
-                            Due Date
-                          </div>
+                                <div className="min-w-0">
+                                  <Link
+                                    href={`/workspace/${workspaceId}/project/${project.id}`}
+                                    onClick={(event) => event.stopPropagation()}
+                                    className="block max-w-[230px] truncate text-sm font-semibold text-slate-900 hover:text-blue-600"
+                                  >
+                                    {project.name}
+                                  </Link>
 
-                          <p className="text-sm font-semibold text-slate-800">
-                            {formatDate(project.dueDate)}
-                          </p>
-                        </div>
+                                  <p className="mt-1 max-w-[230px] truncate text-xs text-slate-500">
+                                    {project.description || "No description"}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
 
-                        <div className="px-3 sm:px-4">
-                          <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
-                            <PriorityIcon size={15} />
-                            Priority
-                          </div>
+                            {/* Status */}
+                            <td className="px-5 py-4">
+                              <span
+                                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-semibold ${status.style}`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+                                />
+                                {status.label}
+                              </span>
+                            </td>
 
-                          <p className={`text-sm font-semibold ${priority.style}`}>
-                            {priority.label}
-                          </p>
-                        </div>
-                      </div>
-                    </Link>
+                            {/* Priority */}
+                            <td className="px-5 py-4">
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-sm font-semibold ${priority.style}`}
+                              >
+                                <PriorityIcon size={15} />
+                                {priority.label}
+                              </span>
+                            </td>
 
-                    {/* Card Footer */}
-                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                      <span className="text-xs font-medium text-slate-400">
-                        Project overview
-                      </span>
+                            {/* Tasks */}
+                            <td className="px-5 py-4">
+                              <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <ListTodo size={16} className="text-slate-400" />
+                                {project._count.tasks}
+                              </div>
+                            </td>
 
-                      <Link
-                        href={`/workspace/${workspaceId}/project/${project.id}`}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 transition-all hover:gap-2.5"
-                      >
-                        View project
-                        <ArrowUpRight size={16} />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          /* Empty State */
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
-              <FolderKanban size={28} className="text-blue-500" />
-            </div>
+                            {/* Created By */}
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 text-[11px] font-bold text-violet-700">
+                                  {project.createdBy.name ? (
+                                    getInitials(project.createdBy.name)
+                                  ) : (
+                                    <UserRound size={15} />
+                                  )}
+                                </div>
 
-            <h3 className="mt-5 text-lg font-bold text-slate-900">
-              No projects yet
-            </h3>
+                                <span className="whitespace-nowrap text-sm font-medium text-slate-700">
+                                  {project.createdBy.name || "Unknown"}
+                                </span>
+                              </div>
+                            </td>
 
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-              {role === "ADMIN"
-                ? "Your workspace doesn't have any projects yet. Create your first project to get started."
-                : "Your workspace doesn't have any projects yet. Check back when an administrator creates one."}
-            </p>
+                            {/* Due Date */}
+                            <td className="px-5 py-4">
+                              <div className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                                <CalendarDays
+                                  size={15}
+                                  className="text-slate-400"
+                                />
+                                {formatDate(project.dueDate)}
+                              </div>
+                            </td>
 
-            {role === "ADMIN" && (
-              <button
-                type="button"
-                onClick={() => setShowForm(true)}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-              >
-                <Plus size={18} />
-                Create Project
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Delete Confirmation Dialog */}
-      {selectedProject && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-[3px]"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeDeleteDialog();
-            }
-          }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-dialog-title"
-            aria-describedby="delete-dialog-description"
-            className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
-          >
-            {/* Dialog Header */}
-            <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
-                  <Trash2 size={21} className="text-red-600" />
-                </div>
-
-                <div>
-                  <h2
-                    id="delete-dialog-title"
-                    className="text-base font-bold text-slate-900"
-                  >
-                    Delete project
-                  </h2>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Permanent deletion
-                  </p>
+                            {/* Delete */}
+                            {role === "ADMIN" && (
+                              <td className="px-5 py-4 text-center">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setSelectedProject(project);
+                                  }}
+                                  aria-label={`Delete ${project.name}`}
+                                  title="Delete project"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={closeDeleteDialog}
-                disabled={isDeleting}
-                aria-label="Close dialog"
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-              >
-                <X size={19} />
-              </button>
-            </div>
+              {/* Show More */}
+              <div className="mt-6 flex flex-col items-center gap-3">
+                <p className="text-xs font-medium text-slate-500">
+                  Showing {visibleProjects.length} of {projects.length} projects
+                </p>
 
-            {/* Dialog Body */}
-            <div className="px-6 py-6">
-              <p
-                id="delete-dialog-description"
-                className="text-sm leading-6 text-slate-600"
-              >
-                Are you sure you want to delete this project? This action is
-                permanent and cannot be undone.
+                {hasMoreProjects && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((previous) =>
+                        Math.min(previous + 10, projects.length)
+                      )
+                    }
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    See More Projects
+                    <ChevronDown size={16} />
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            /* Empty State */
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
+                <FolderKanban size={28} className="text-blue-500" />
+              </div>
+
+              <h3 className="mt-5 text-lg font-bold text-slate-900">
+                No projects yet
+              </h3>
+
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                {role === "ADMIN"
+                  ? "Your workspace doesn't have any projects yet. Create your first project to get started."
+                  : "Your workspace doesn't have any projects yet. Check back when an administrator creates one."}
               </p>
 
-              {/* Selected Project */}
-              <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
-                  <FolderKanban size={19} className="text-blue-600" />
-                </div>
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">
-                    {selectedProject.name}
-                  </p>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {selectedProject._count.tasks} associated{" "}
-                    {selectedProject._count.tasks === 1 ? "task" : "tasks"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Warning */}
-              <div className="mt-4 flex gap-3 rounded-xl border border-red-100 bg-red-50/70 p-4">
-                <AlertTriangle
-                  size={19}
-                  className="mt-0.5 shrink-0 text-red-600"
-                />
-
-                <div>
-                  <p className="text-sm font-semibold text-red-800">
-                    This will also delete all project tasks.
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-red-700">
-                    All tasks and their associated project data will be
-                    permanently removed.
-                  </p>
-                </div>
-              </div>
-
-              {/* Error */}
-              {deleteError && (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              {role === "ADMIN" && (
+                <button
+                  type="button"
+                  onClick={() => setShowForm(true)}
+                  className="mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                 >
-                  {deleteError}
-                </p>
+                  <Plus size={18} />
+                  Create Project
+                </button>
               )}
             </div>
+          )}
+        </section>
+      </div>
 
-            {/* Dialog Footer */}
-            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={closeDeleteDialog}
-                disabled={isDeleting}
-                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Cancel
-              </button>
+      {/* Delete Confirmation */}
+      {selectedProject && (
+        <DeleteProjectDialog
+          project={selectedProject}
+          workspaceId={workspaceId}
+          onClose={() => setSelectedProject(null)}
+        />
+      )}
+    </div>
+  );
+}
 
-              <button
-                type="button"
-                onClick={handleDeleteProject}
-                disabled={isDeleting}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+/* Separate dialog keeps deletion state out of the main page component. */
+function DeleteProjectDialog({
+  project,
+  workspaceId,
+  onClose,
+}: {
+  project: Project;
+  workspaceId: string;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+
+  const [state, formAction, isPending] = useActionState(
+    async (_previousState: DeleteState, formData: FormData): Promise<DeleteState> => {
+      const projectId = formData.get("projectId");
+
+      if (typeof projectId !== "string" || !projectId) {
+        return {
+          success: false,
+          message: "Invalid project. Please try again.",
+        };
+      }
+
+      try {
+        const result = await deleteProjectAction({
+          projectId,
+          workspaceId,
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.message,
+          };
+        }
+
+        onClose();
+        router.refresh();
+
+        return {
+          success: true,
+          message: result.message,
+        };
+      } catch {
+        return {
+          success: false,
+          message: "Something went wrong. Please try again.",
+        };
+      }
+    },
+    initialDeleteState
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-[3px]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isPending) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+        className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
+        <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+              <Trash2 size={21} className="text-red-600" />
+            </div>
+
+            <div>
+              <h2
+                id="delete-dialog-title"
+                className="text-base font-bold text-slate-900"
               >
-                {isDeleting ? (
-                  <>
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={15} />
-                    Delete Project
-                  </>
-                )}
-              </button>
+                Delete project
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Permanent deletion
+              </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            aria-label="Close dialog"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+          >
+            <X size={19} />
+          </button>
         </div>
-      )}
+
+        <div className="px-6 py-6">
+          <p
+            id="delete-dialog-description"
+            className="text-sm leading-6 text-slate-600"
+          >
+            Are you sure you want to delete this project? This action is
+            permanent and cannot be undone.
+          </p>
+
+          <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+              <FolderKanban size={19} className="text-blue-600" />
+            </div>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {project.name}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {project._count.tasks} associated{" "}
+                {project._count.tasks === 1 ? "task" : "tasks"}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex gap-3 rounded-xl border border-red-100 bg-red-50/70 p-4">
+            <AlertTriangle
+              size={19}
+              className="mt-0.5 shrink-0 text-red-600"
+            />
+
+            <div>
+              <p className="text-sm font-semibold text-red-800">
+                This will also delete all project tasks.
+              </p>
+              <p className="mt-1 text-xs leading-5 text-red-700">
+                All tasks and their associated project data will be permanently
+                removed.
+              </p>
+            </div>
+          </div>
+
+          {state.message && !state.success && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              {state.message}
+            </p>
+          )}
+        </div>
+
+        <form
+          action={formAction}
+          className="flex flex-col-reverse gap-3 border-t border-slate-100 px-6 py-4 sm:flex-row sm:justify-end"
+        >
+          <input type="hidden" name="projectId" value={project.id} />
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPending ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                Deleting...
+              </>
+            ) : (
+              <>
+                <Trash2 size={15} />
+                Delete Project
+              </>
+            )}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

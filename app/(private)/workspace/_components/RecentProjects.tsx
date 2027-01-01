@@ -5,7 +5,6 @@ import {
   FolderKanban,
   CalendarDays,
   ListChecks,
-  MoreHorizontal,
   Layers3,
 } from "lucide-react";
 
@@ -25,17 +24,17 @@ type RecentProjectsProps = {
 };
 
 const statusStyles: Record<string, string> = {
-  PLANNING: "bg-[#EDF3FA] text-[#2463A6]",
-  ACTIVE: "bg-[#EDF7F1] text-[#278052]",
-  COMPLETED: "bg-[#EAF5EE] text-[#23845A]",
-  ON_HOLD: "bg-[#FBF3E9] text-[#B77928]",
-  CANCELLED: "bg-[#FCEEEE] text-[#C44E4E]",
+  PLANNING: "bg-blue-50 text-[#2463A6]",
+  ACTIVE: "bg-emerald-50 text-emerald-800",
+  COMPLETED: "bg-green-100 text-green-800",
+  ON_HOLD: "bg-amber-50 text-amber-800",
+  CANCELLED: "bg-rose-50 text-rose-800",
 };
 
 const priorityStyles: Record<string, string> = {
-  LOW: "bg-[#EDF7F1] text-[#278052]",
-  MEDIUM: "bg-[#FBF3E9] text-[#B77928]",
-  HIGH: "bg-[#FCEEEE] text-[#C44E4E]",
+  LOW: "bg-slate-100 text-slate-700",
+  MEDIUM: "bg-amber-50 text-amber-800",
+  HIGH: "bg-rose-50 text-rose-800",
 };
 
 const statusLabels: Record<string, string> = {
@@ -46,176 +45,209 @@ const statusLabels: Record<string, string> = {
   CANCELLED: "Cancelled",
 };
 
+function formatDate(date: Date) {
+  return new Intl.DateTimeFormat("en", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(date));
+}
+
 export default function RecentProjects({
   workspaceId,
   projects,
 }: RecentProjectsProps) {
+  // Display only the four most recently updated projects.
+  const recentProjects = [...projects]
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() -
+        new Date(a.updatedAt).getTime()
+    )
+    .slice(0, 4);
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#E9EDF2] bg-white shadow-[0_2px_8px_rgba(31,45,61,0.03)]">
+    <section className="overflow-hidden rounded-xl border border-slate-300 bg-white">
 
       {/* Section Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#EDF0F4] px-6 py-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 border-b border-slate-300 px-5 py-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDF3FA] text-[#2463A6]">
-              <FolderKanban size={17} />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EAF2FA] text-[#174B80]">
+              <FolderKanban size={19} />
             </div>
 
-            <h2 className="text-base font-semibold text-[#263445]">
+            <h2 className="text-lg font-bold tracking-tight text-[#102A43]">
               Recent Projects
             </h2>
           </div>
 
-          <p className="mt-2 text-xs text-[#8995A1]">
-            Your latest workspace projects and their current status.
+          <p className="mt-1 text-sm font-medium text-slate-600">
+            Your four most recently updated projects.
           </p>
         </div>
 
         <Link
           href={`/workspace/${workspaceId}/projects`}
-          className="inline-flex items-center gap-2 self-start rounded-lg border border-[#E4EAF0] px-4 py-2 text-xs font-semibold text-[#2463A6] transition-colors hover:border-[#C9D8E8] hover:bg-[#F5F8FC] sm:self-auto"
+          className="inline-flex items-center gap-2 self-start rounded-lg bg-gradient-to-r from-[#2463A6] to-[#174B80] px-4 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 sm:self-auto"
         >
           View all projects
           <ArrowRight size={14} />
         </Link>
       </div>
 
-      {/* Project Cards */}
-      {projects.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF3FA] text-[#2463A6]">
-            <Layers3 size={26} />
+      {/* Empty State */}
+      {recentProjects.length === 0 ? (
+        <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF2FA] text-[#174B80]">
+            <Layers3 size={23} />
           </div>
 
-          <h3 className="mt-4 text-sm font-semibold text-[#263445]">
+          <h3 className="mt-3 text-base font-bold text-[#102A43]">
             No projects yet
           </h3>
 
-          <p className="mt-1 max-w-xs text-xs leading-5 text-[#8995A1]">
-            Your workspace projects will appear here once they have been created.
+          <p className="mt-1 text-sm font-medium text-slate-600">
+            Your workspace projects will appear here once created.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 2xl:grid-cols-3">
-          {projects.map((project) => {
-            const taskCount = project._count.tasks;
 
-            return (
-              <Link
-                key={project.id}
-                href={`/workspace/${workspaceId}/projects/${project.id}`}
-                className="group flex min-w-0 flex-col rounded-xl border border-[#E8EDF2] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CAD9E8] hover:shadow-[0_8px_22px_rgba(31,45,61,0.06)]"
-              >
-                {/* Project Heading */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF3FA] text-[#2463A6]">
-                      <FolderKanban size={19} />
-                    </div>
+        /* Projects Table */
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[850px] border-collapse text-left">
 
-                    <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-[#263445] group-hover:text-[#2463A6]">
-                        {project.name}
-                      </h3>
+            <thead>
+              <tr className="border-b border-slate-300 bg-slate-50">
+                <th className="w-[32%] px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Project
+                </th>
 
-                      <p className="mt-1 text-[11px] text-[#9AA4AF]">
-                        Workspace project
-                      </p>
-                    </div>
-                  </div>
+                <th className="w-[15%] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Status
+                </th>
 
-                  <MoreHorizontal
-                    size={19}
-                    className="shrink-0 text-[#A1ACB7]"
-                  />
-                </div>
+                <th className="w-[13%] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Priority
+                </th>
 
-                {/* Description */}
-                <p className="mt-4 min-h-[36px] text-xs leading-[18px] text-[#7B8794]">
-                  {project.description || "No project description provided."}
-                </p>
+                <th className="w-[12%] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Tasks
+                </th>
 
-                {/* Status and Priority */}
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                      statusStyles[project.status] ||
-                      "bg-[#F1F3F5] text-[#687482]"
-                    }`}
+                <th className="w-[18%] px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Last Updated
+                </th>
+
+                <th className="w-[10%] px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Action
+                </th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-200">
+              {recentProjects.map((project) => {
+                const taskCount = project._count.tasks;
+
+                return (
+                  <tr
+                    key={project.id}
+                    className="transition-colors hover:bg-slate-50"
                   >
-                    {statusLabels[project.status] ||
-                      project.status.replaceAll("_", " ")}
-                  </span>
 
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                      priorityStyles[project.priority] ||
-                      "bg-[#F1F3F5] text-[#687482]"
-                    }`}
-                  >
-                    {project.priority.charAt(0) +
-                      project.priority.slice(1).toLowerCase()}{" "}
-                    Priority
-                  </span>
-                </div>
+                    {/* Project */}
+                    <td className="px-5 py-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF2FA] text-[#174B80]">
+                          <FolderKanban size={18} />
+                        </div>
 
-                {/* Task Summary */}
-                <div className="mt-5 rounded-xl bg-[#F5F7F9] p-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <ListChecks
-                        size={15}
-                        className="text-[#718092]"
-                      />
+                        <div className="min-w-0">
+                          <Link
+                            href={`/workspace/${workspaceId}/projects/${project.id}`}
+                            className="block truncate text-sm font-bold text-[#102A43] transition hover:text-[#2463A6]"
+                          >
+                            {project.name}
+                          </Link>
 
-                      <span className="text-xs font-medium text-[#65717E]">
-                        Tasks
+                          <p className="mt-1 max-w-[250px] truncate text-xs font-medium text-slate-600">
+                            {project.description ||
+                              "No description provided"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold ${
+                          statusStyles[project.status] ||
+                          "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {statusLabels[project.status] ||
+                          project.status.replaceAll("_", " ")}
                       </span>
-                    </div>
+                    </td>
 
-                    <span className="text-sm font-semibold text-[#263445]">
-                      {taskCount}
-                    </span>
-                  </div>
+                    {/* Priority */}
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex rounded-md px-2.5 py-1 text-xs font-bold ${
+                          priorityStyles[project.priority] ||
+                          "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {project.priority.charAt(0) +
+                          project.priority.slice(1).toLowerCase()}
+                      </span>
+                    </td>
 
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E5EAF0]">
-                    <div
-                      className="h-full w-full rounded-full bg-[#C8D6E5]"
-                    />
-                  </div>
+                    {/* Tasks */}
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2">
+                        <ListChecks
+                          size={16}
+                          className="shrink-0 text-[#2463A6]"
+                        />
 
-                  <p className="mt-2 text-[10px] text-[#8995A1]">
-                    {taskCount === 1
-                      ? "1 task in this project"
-                      : `${taskCount} tasks in this project`}
-                  </p>
-                </div>
+                        <span className="text-sm font-semibold text-slate-700">
+                          {taskCount}
+                        </span>
+                      </div>
+                    </td>
 
-                {/* Card Footer */}
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F0F2F5] pt-3">
-                  <div className="flex items-center gap-1.5 text-[#8995A1]">
-                    <CalendarDays size={13} />
+                    {/* Last Updated */}
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <CalendarDays
+                          size={15}
+                          className="shrink-0 text-[#2463A6]"
+                        />
 
-                    <span className="text-[10px]">
-                      Updated{" "}
-                      {new Date(project.updatedAt).toLocaleDateString(
-                        "en-GB",
-                        {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        }
-                      )}
-                    </span>
-                  </div>
+                        <span className="text-sm font-medium text-slate-700">
+                          {formatDate(project.updatedAt)}
+                        </span>
+                      </div>
+                    </td>
 
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F5F7F9] text-[#758394] transition-colors group-hover:bg-[#EDF3FA] group-hover:text-[#2463A6]">
-                    <ArrowRight size={14} />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
+                    {/* Action */}
+                    <td className="px-4 py-4 text-right">
+                      <Link
+                        href={`/workspace/${workspaceId}/projects/${project.id}`}
+                        aria-label={`View ${project.name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-[#EAF2FA] hover:text-[#174B80]"
+                      >
+                        <ArrowRight size={16} />
+                      </Link>
+                    </td>
+
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

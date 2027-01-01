@@ -4,11 +4,18 @@
 import { usePathname } from "next/navigation";
 import WorkspaceSidebar from "./sidebar";
 
+type Workspace = {
+  id: string;
+  name: string;
+  role: "ADMIN" | "MEMBER";
+};
+
 type Props = {
   children: React.ReactNode;
   workspaceId: string;
   workspaceName: string;
   role: "ADMIN" | "MEMBER";
+  workspaces: Workspace[];
 };
 
 export default function WorkspaceLayoutContent({
@@ -16,6 +23,7 @@ export default function WorkspaceLayoutContent({
   workspaceId,
   workspaceName,
   role,
+  workspaces,
 }: Props) {
   const pathname = usePathname();
 
@@ -23,7 +31,6 @@ export default function WorkspaceLayoutContent({
     pathname === `/workspace/${workspaceId}/ai` ||
     pathname.startsWith(`/workspace/${workspaceId}/ai/`);
 
-  // AI Task Workspace: full screen, no sidebar
   if (isAIWorkspace) {
     return (
       <div className="h-screen w-full overflow-hidden bg-slate-50">
@@ -32,7 +39,6 @@ export default function WorkspaceLayoutContent({
     );
   }
 
-  // All other workspace pages: normal sidebar layout
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       <aside className="h-screen shrink-0 overflow-hidden">
@@ -40,6 +46,7 @@ export default function WorkspaceLayoutContent({
           workspaceId={workspaceId}
           workspaceName={workspaceName}
           role={role}
+          workspaces={workspaces}
         />
       </aside>
 

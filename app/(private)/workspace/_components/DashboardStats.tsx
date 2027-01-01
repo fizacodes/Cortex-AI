@@ -4,7 +4,6 @@ import {
   Activity,
   ListTodo,
   CheckCircle2,
-  ArrowUpRight,
 } from "lucide-react";
 
 import InviteMember from "./InviteMember";
@@ -29,43 +28,47 @@ export default function DashboardStats({
     {
       label: "Total Projects",
       value: stats.totalProjects,
+      description: "Projects in your workspace",
       icon: FolderKanban,
       iconColor: "text-[#2463A6]",
-      background: "bg-[#EDF3FA]",
-      description: "Projects in your workspace",
+      iconBackground: "bg-[#EAF2FA]",
+      accent: "bg-[#2463A6]",
     },
     {
       label: "Active Projects",
       value: stats.activeProjects,
-      icon: Activity,
-      iconColor: "text-[#27956A]",
-      background: "bg-[#EDF7F1]",
       description: "Currently in progress",
+      icon: Activity,
+      iconColor: "text-emerald-700",
+      iconBackground: "bg-emerald-50",
+      accent: "bg-emerald-600",
     },
     {
       label: "Total Tasks",
       value: stats.totalTasks,
-      icon: ListTodo,
-      iconColor: "text-[#8057B5]",
-      background: "bg-[#F2EFFA]",
       description: "Across all projects",
+      icon: ListTodo,
+      iconColor: "text-violet-700",
+      iconBackground: "bg-violet-50",
+      accent: "bg-violet-600",
     },
     {
       label: "Completed Tasks",
       value: stats.completedTasks,
-      icon: CheckCircle2,
-      iconColor: "text-[#D58A38]",
-      background: "bg-[#FBF3E9]",
       description: "Successfully completed",
+      icon: CheckCircle2,
+      iconColor: "text-amber-700",
+      iconBackground: "bg-amber-50",
+      accent: "bg-amber-600",
     },
   ];
 
   return (
     <section className="space-y-4">
 
-      {/* Section Heading */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      
+      {/* Section Header */}
+      <div className="flex items-center justify-between">
+       
 
         {role === "ADMIN" && (
           <InviteMember workspaceId={workspaceId} />
@@ -80,40 +83,38 @@ export default function DashboardStats({
           return (
             <div
               key={card.label}
-              className="group rounded-2xl border border-[#E9EDF2] bg-white p-5 shadow-[0_2px_8px_rgba(31,45,61,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#D9E3EE] hover:shadow-[0_8px_24px_rgba(31,45,61,0.07)]"
+              className="relative overflow-hidden rounded-xl border border-slate-300 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-md"
             >
+              {/* Accent */}
+              <div
+                className={`absolute inset-x-0 top-0 h-1 ${card.accent}`}
+              />
+
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[13px] font-medium text-[#738091]">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-600">
                     {card.label}
                   </p>
 
-                  <p className="mt-4 text-[32px] font-bold leading-none tracking-tight text-[#202B38]">
+                  <p className="mt-4 text-4xl font-bold leading-none tracking-tight text-[#102A43]">
                     {card.value}
                   </p>
                 </div>
 
                 <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.background}`}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${card.iconBackground}`}
                 >
                   <Icon
-                    size={21}
-                    strokeWidth={2}
+                    size={23}
+                    strokeWidth={2.2}
                     className={card.iconColor}
                   />
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center gap-2 border-t border-[#F0F2F5] pt-3">
-                <ArrowUpRight
-                  size={14}
-                  className="text-[#9AA6B2]"
-                />
-
-                <p className="text-[11px] text-[#8995A1]">
-                  {card.description}
-                </p>
-              </div>
+              <p className="mt-5 text-xs font-medium text-slate-600">
+                {card.description}
+              </p>
             </div>
           );
         })}
