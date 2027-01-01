@@ -1,37 +1,36 @@
+
 "use client";
 
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Workflow } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 
-export default function SignInForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+type SignInFormProps = {
+  callbackURL: string;
+};
 
-  const callbackURL =
-    searchParams.get("callbackURL") || "/auth/onboarding";
+export default function SignInForm({
+  callbackURL,
+}: SignInFormProps) {
+  const router = useRouter();
 
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
     setPending(true);
 
     try {
       const formData = new FormData(event.currentTarget);
 
-      const email = String(formData.get("email") || "");
-      const password = String(formData.get("password") || "");
-
       const result = await authClient.signIn.email({
-        email,
-        password,
+        email: String(formData.get("email") || ""),
+        password: String(formData.get("password") || ""),
         callbackURL,
       });
 
@@ -52,11 +51,9 @@ export default function SignInForm() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
-
         <div className="h-2 bg-gradient-to-r from-[#061521] via-[#0B2340] to-[#0F6CBD]" />
 
         <div className="p-7 sm:p-9">
-
           <div className="mb-8 flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
               <Workflow size={22} />
@@ -67,18 +64,15 @@ export default function SignInForm() {
             </span>
           </div>
 
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Welcome back
-            </h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Welcome back
+          </h1>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Sign in to continue to your workspace.
-            </p>
-          </div>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Sign in to continue to your workspace.
+          </p>
 
           <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-
             {error && (
               <p
                 role="alert"
@@ -143,7 +137,6 @@ export default function SignInForm() {
                 </>
               )}
             </button>
-
           </form>
 
           <p className="mt-7 text-center text-sm text-slate-600">
@@ -155,7 +148,6 @@ export default function SignInForm() {
               Create one
             </Link>
           </p>
-
         </div>
       </div>
     </main>
