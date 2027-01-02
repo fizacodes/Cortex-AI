@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Workflow } from "lucide-react";
 
+import GoogleIcon from "../GoogleIcon";
 import { authClient } from "@/lib/auth-client";
 
 type SignInFormProps = {
@@ -18,12 +19,14 @@ export default function SignInForm({
   const router = useRouter();
 
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"email" | "google" | null>(
+    null
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setPending(true);
+    setPendingAction("email");
 
     try {
       const formData = new FormData(event.currentTarget);
@@ -44,18 +47,36 @@ export default function SignInForm({
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
-      setPending(false);
+      setPendingAction(null);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setError("");
+    setPendingAction("google");
+
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+      });
+
+      if (result.error) {
+        setError(result.error.message || "Unable to sign in with Google.");
+        setPendingAction(null);
+      }
+    } catch {
+      setError("Unable to sign in with Google. Please try again.");
+      setPendingAction(null);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
-        <div className="h-2 bg-gradient-to-r from-[#061521] via-[#0B2340] to-[#0F6CBD]" />
-
-        <div className="p-7 sm:p-9">
-          <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-8">
+      <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-lg shadow-slate-200/60">
+        <div className="p-6 sm:p-8">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#174B80] text-white shadow-sm">
               <Workflow size={22} />
             </div>
 
@@ -64,7 +85,7 @@ export default function SignInForm({
             </span>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Welcome back
           </h1>
 
@@ -72,11 +93,35 @@ export default function SignInForm({
             Sign in to continue to your workspace.
           </p>
 
-          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+          <button
+            type="button"
+            disabled={pendingAction !== null}
+            onClick={handleGoogleSignIn}
+            className="mt-6 flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {pendingAction === "google" ? (
+              <Loader2 size={17} className="animate-spin" />
+            ) : (
+              <GoogleIcon />
+            )}
+            {pendingAction === "google"
+              ? "Connecting to Google..."
+              : "Continue with Google"}
+          </button>
+
+          <div className="my-5 flex items-center gap-4">
+            <div className="h-px flex-1 bg-slate-200" />
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              or
+            </span>
+            <div className="h-px flex-1 bg-slate-200" />
+          </div>
+
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
             {error && (
               <p
                 role="alert"
-                className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+                className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 sm:col-span-2"
               >
                 {error}
               </p>
@@ -97,7 +142,7 @@ export default function SignInForm({
                 autoComplete="email"
                 placeholder="you@example.com"
                 required
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
               />
             </div>
 
@@ -116,16 +161,16 @@ export default function SignInForm({
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 required
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
               />
             </div>
 
             <button
               type="submit"
-              disabled={pending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F6CBD] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B2340] focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={pendingAction !== null}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#174B80] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123F70] focus:outline-none focus:ring-4 focus:ring-[#174B80]/20 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
             >
-              {pending ? (
+              {pendingAction === "email" ? (
                 <>
                   <Loader2 size={17} className="animate-spin" />
                   Signing in...
@@ -139,7 +184,7 @@ export default function SignInForm({
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-slate-600">
+          <p className="mt-5 text-center text-sm text-slate-600">
             Don&apos;t have an account?{" "}
             <Link
               className="font-semibold text-[#0F6CBD] transition hover:text-[#0B2340]"

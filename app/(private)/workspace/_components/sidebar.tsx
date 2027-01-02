@@ -98,7 +98,7 @@ export default function WorkspaceSidebar({
 
       {/* Brand */}
       <div className="flex h-[72px] shrink-0 items-center gap-3 border-b border-slate-100 px-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2463A6] to-[#174B80] text-white shadow-md shadow-blue-200/70">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174B80] text-white shadow-sm">
           <Workflow size={21} strokeWidth={2.2} />
         </div>
 

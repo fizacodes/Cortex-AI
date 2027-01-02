@@ -15,6 +15,14 @@ export const auth = betterAuth({
     requireEmailVerification: true,
   },
 
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: true,
+    },
+  },
+
   emailVerification: {
     sendOnSignUp: true,
     sendOnSignIn: true,

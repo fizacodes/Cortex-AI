@@ -12,7 +12,7 @@ export default async function SignInPage({
 }: SignInPageProps) {
   const params = await searchParams;
 
-  const callbackURL = params.callbackURL || "/auth/onboarding";
+  const callbackURL = params.callbackURL || "/workspace";
 
   return <SignInForm callbackURL={callbackURL} />;
 }
