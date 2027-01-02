@@ -24,9 +24,9 @@ export default function OnboardingPage() {
           {/* Create Workspace */}
           <Link
             href="/workspace/create-workspace"
-            className="group rounded-2xl border border-slate-200 bg-white p-8 transition hover:border-blue-500 hover:shadow-lg"
+            className="group rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition hover:border-[#174B80] hover:shadow-lg hover:shadow-[#174B80]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#174B80]/20"
           >
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#174B80] text-white">
               <Plus size={28} />
             </div>
 
@@ -39,7 +39,7 @@ export default function OnboardingPage() {
               your team members to collaborate.
             </p>
 
-            <div className="mt-8 flex items-center gap-2 font-medium text-blue-600">
+            <div className="mt-8 flex items-center gap-2 font-semibold text-[#174B80] transition-colors group-hover:text-[#123F70]">
               Create workspace
               <ArrowRight
                 size={18}
@@ -49,11 +49,11 @@ export default function OnboardingPage() {
           </Link>
 
           {/* Join Workspace */}
-         <Link
-  href="/auth/onboarding/joinWorkspace"
-  className="group rounded-2xl border border-slate-200 bg-white p-8 transition hover:border-blue-500 hover:shadow-lg"
->
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+          <Link
+            href="/auth/onboarding/joinWorkspace"
+            className="group rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition hover:border-[#174B80] hover:shadow-lg hover:shadow-[#174B80]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#174B80]/20"
+          >
+            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#174B80] text-white">
               <Users size={28} />
             </div>
 
@@ -66,7 +66,7 @@ export default function OnboardingPage() {
               collaborating on projects and tasks.
             </p>
 
-            <div className="mt-8 flex items-center gap-2 font-medium text-blue-600">
+            <div className="mt-8 flex items-center gap-2 font-semibold text-[#174B80] transition-colors group-hover:text-[#123F70]">
               Join workspace
               <ArrowRight
                 size={18}

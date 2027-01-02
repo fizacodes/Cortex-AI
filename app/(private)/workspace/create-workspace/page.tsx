@@ -50,7 +50,7 @@ export default function CreateWorkspacePage() {
       <div className="w-full max-w-xl">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#174B80] text-white shadow-sm">
             <Plus size={30} />
           </div>
 
@@ -113,7 +113,7 @@ export default function CreateWorkspacePage() {
                 minLength={3}
                 maxLength={50}
                 disabled={isPending || state.success}
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#174B80] focus:ring-2 focus:ring-[#174B80]/15 disabled:bg-slate-50"
               />
 
               {state.errors.name?.map((error, index) => (
@@ -142,7 +142,7 @@ export default function CreateWorkspacePage() {
                 maxLength={300}
                 placeholder="What is this workspace for?"
                 disabled={isPending || state.success}
-                className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#174B80] focus:ring-2 focus:ring-[#174B80]/15 disabled:bg-slate-50"
               />
 
               {state.errors.description?.map((error, index) => (
@@ -156,7 +156,7 @@ export default function CreateWorkspacePage() {
             <button
               type="submit"
               disabled={isPending || state.success}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#174B80] px-5 py-3 font-medium text-white transition hover:bg-[#123F70] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending ? (
                 <>

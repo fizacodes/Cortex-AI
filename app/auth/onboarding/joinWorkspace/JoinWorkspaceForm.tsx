@@ -57,7 +57,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
         <Link
           href="/auth/onboarding"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition"
+          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-[#174B80]"
         >
           <ArrowLeft size={16} />
           Back to onboarding
@@ -65,7 +65,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
 
-          <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+          <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-[#174B80] text-white shadow-sm">
             <Users size={28} />
           </div>
 
@@ -94,7 +94,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
               <div className="relative">
                 <Link2
                   size={18}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#174B80]"
                 />
 
                 <input
@@ -104,7 +104,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
                   value={invitationUrl}
                   onChange={(e) => setInvitationUrl(e.target.value)}
                   placeholder="Paste your invitation link"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#174B80] focus:ring-2 focus:ring-[#174B80]/15"
                 />
               </div>
 
@@ -137,7 +137,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
             <button
               type="submit"
               disabled={isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#174B80] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#123F70] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending ? (
                 <>
