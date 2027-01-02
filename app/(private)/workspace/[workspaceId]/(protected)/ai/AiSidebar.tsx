@@ -2,13 +2,12 @@
 "use client";
 
 import {
-  Bot,
   Send,
   Loader2,
   MessageSquare,
-  Sparkles,
   UserRound,
   ArrowLeft,
+  MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -40,105 +39,112 @@ export default function AISidebar({
   isRevising,
 }: AISidebarProps) {
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden border-r border-slate-200 bg-white lg:w-[40%] lg:min-w-[340px] lg:max-w-[520px]">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden border-r border-slate-200 bg-white">
 
-      {/* Back to Dashboard */}
-      <div className="shrink-0 px-5 pt-4">
+      {/* Back Navigation */}
+      <div className="shrink-0 px-5 py-4">
         <Link
           href={`/workspace/${workspaceId}`}
-          className="flex w-fit items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+          className="group inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-[#174B80]"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft
+            size={16}
+            className="transition-transform group-hover:-translate-x-1"
+          />
           Back to Dashboard
         </Link>
       </div>
 
-      {/* Sidebar Header */}
-      <header className="shrink-0 border-b border-slate-200 px-5 py-5">
+      {/* Header */}
+      <header className="shrink-0 border-b border-slate-200 px-5 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
-            <Sparkles size={20} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FC] text-[#174B80]">
+            <MessagesSquare size={20} />
           </div>
 
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              AI Assistant
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900">
+              Task Assistant
             </h2>
+
             <p className="mt-0.5 text-xs text-slate-500">
-              Your intelligent project companion
+              Refine your project task plan
             </p>
           </div>
         </div>
-
-        <div className="mt-5 flex items-center gap-2">
-          <MessageSquare size={15} className="text-slate-400" />
-
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Conversation
-          </span>
-
-          <span className="ml-auto rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">
-            {messages.length} messages
-          </span>
-        </div>
       </header>
 
-      {/* Independently Scrollable Conversation */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
-        <div className="space-y-5">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex items-start gap-2.5 ${
-                message.role === "user"
-                  ? "justify-end"
-                  : "justify-start"
-              }`}
-            >
-              {message.role === "assistant" && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
-                  <Bot size={17} />
-                </div>
-              )}
+      {/* Messages */}
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-[#F8FAFD] px-4 py-5">
 
+        {messages.length === 0 ? (
+          <div className="flex h-full min-h-48 flex-col items-center justify-center px-4 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF2FC] text-[#174B80]">
+              <MessageSquare size={22} />
+            </div>
+
+            <h3 className="text-sm font-semibold text-slate-800">
+              Start a conversation
+            </h3>
+
+            <p className="mt-1.5 max-w-[220px] text-xs leading-5 text-slate-500">
+              Ask for changes to your generated task plan.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {messages.map((message) => (
               <div
-                className={`max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-6 ${
+                key={message.id}
+                className={`flex min-w-0 items-start gap-2 ${
                   message.role === "user"
-                    ? "rounded-br-sm bg-blue-600 text-white"
-                    : "rounded-bl-sm border border-slate-200 bg-slate-100 text-slate-700"
+                    ? "justify-end"
+                    : "justify-start"
                 }`}
               >
-                <p className="whitespace-pre-wrap break-words">
-                  {message.content}
-                </p>
-              </div>
+                {message.role === "assistant" && (
+                  <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAF2FC] text-[#174B80]">
+                    <MessageSquare size={14} />
+                  </div>
+                )}
 
-              {message.role === "user" && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-                  <UserRound size={16} />
+                <div
+                  className={`max-w-[85%] min-w-0 rounded-xl px-3.5 py-2.5 text-[13px] leading-5 ${
+                    message.role === "user"
+                      ? "rounded-br-sm bg-gradient-to-br from-[#2463A6] to-[#174B80] text-white"
+                      : "rounded-bl-sm border border-slate-200 bg-white text-slate-700"
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap break-words">
+                    {message.content}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
 
-          {isRevising && (
-            <div className="flex items-center gap-2 pl-10 text-xs text-slate-500">
-              <Loader2 size={15} className="animate-spin" />
-              Revising your task recommendations...
-            </div>
-          )}
-        </div>
+                {message.role === "user" && (
+                  <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAF2FC] text-[#174B80]">
+                    <UserRound size={14} />
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {isRevising && (
+              <div className="flex items-center gap-2 pl-9 text-xs text-slate-500">
+                <Loader2
+                  size={14}
+                  className="animate-spin text-[#2463A6]"
+                />
+                Updating task recommendations...
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Fixed Message Composer */}
+      {/* Message Input */}
       <footer className="shrink-0 border-t border-slate-200 bg-white p-4">
-        <div className="mb-3">
-          <p className="text-xs text-slate-500">
-            Ask FlowSync AI to modify your task plan.
-          </p>
-        </div>
+        <div className="rounded-xl border border-slate-300 bg-white transition focus-within:border-[#2463A6] focus-within:ring-2 focus-within:ring-[#2463A6]/10">
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
           <textarea
             value={messageInput}
             onChange={(e) => setMessageInput(e.target.value)}
@@ -155,16 +161,16 @@ export default function AISidebar({
             disabled={!hasGeneratedPlan || isBusy}
             placeholder={
               hasGeneratedPlan
-                ? "Ask AI to add, edit or reassign tasks..."
+                ? "Add, edit or reassign tasks..."
                 : "Generate a task plan to start chatting..."
             }
             rows={3}
-            className="max-h-32 min-h-[65px] w-full resize-none bg-transparent px-2 py-2 text-sm leading-6 text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
+            className="max-h-32 min-h-[68px] w-full resize-none rounded-t-xl bg-transparent px-3 py-3 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60"
           />
 
-          <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-            <span className="px-2 text-[10px] text-slate-500">
-              Enter to send · Shift + Enter for new line
+          <div className="flex items-center justify-between border-t border-slate-100 px-2 py-2">
+            <span className="px-1 text-[10px] text-slate-400">
+              Shift + Enter for new line
             </span>
 
             <button
@@ -176,21 +182,17 @@ export default function AISidebar({
                 isBusy
               }
               aria-label="Send message"
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-[#2463A6] to-[#174B80] text-white transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isRevising ? (
-                <Loader2 size={17} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Send size={16} />
+                <Send size={15} />
               )}
             </button>
           </div>
         </div>
-
-        <p className="mt-3 text-center text-[10px] text-slate-500">
-          FlowSync AI can make mistakes. Review suggestions before approval.
-        </p>
       </footer>
-    </aside>
+    </div>
   );
 }

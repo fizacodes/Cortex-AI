@@ -2,7 +2,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { CreateProjectActionState ,createProjectAction } from "@/app/actions/workspace/createProjectAction";
+import {
+  CreateProjectActionState,
+  createProjectAction,
+} from "@/app/actions/workspace/createProjectAction";
 
 type CreateProjectFormProps = {
   workspaceId: string;
@@ -24,12 +27,21 @@ export default function CreateProjectForm({
     initialState
   );
 
+  const inputClass =
+    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-[#2463A6] focus:ring-2 focus:ring-[#2463A6]/15";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-800";
+
+  const errorClass = "mt-1.5 text-xs font-medium text-red-600";
+
   return (
     <form action={formAction} className="space-y-5">
+
       {/* Project Name */}
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Project Name
+        <label className={labelClass}>
+          Project Name <span className="text-red-500">*</span>
         </label>
 
         <input
@@ -37,66 +49,54 @@ export default function CreateProjectForm({
           name="name"
           required
           placeholder="Enter project name"
-          className="w-full rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+          className={inputClass}
         />
 
         {state.errors.name?.[0] && (
-          <p className="mt-1 text-sm text-red-500">
-            {state.errors.name[0]}
-          </p>
+          <p className={errorClass}>{state.errors.name[0]}</p>
         )}
       </div>
 
       {/* Description */}
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Description
-        </label>
+        <label className={labelClass}>Project Description</label>
 
         <textarea
           name="description"
           rows={3}
-          placeholder="Describe your project"
-          className="w-full resize-none rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+          placeholder="What is this project about?"
+          className={`${inputClass} resize-none`}
         />
 
         {state.errors.description?.[0] && (
-          <p className="mt-1 text-sm text-red-500">
-            {state.errors.description[0]}
-          </p>
+          <p className={errorClass}>{state.errors.description[0]}</p>
         )}
       </div>
 
       {/* Requirements */}
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Project Requirements
-        </label>
+        <label className={labelClass}>Project Requirements</label>
 
         <textarea
           name="requirements"
           rows={4}
-          placeholder="Describe the skills, technologies, and requirements..."
-          className="w-full resize-none rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
+          placeholder="Describe the required skills, technologies, and project goals..."
+          className={`${inputClass} resize-none`}
         />
 
         {state.errors.requirements?.[0] && (
-          <p className="mt-1 text-sm text-red-500">
-            {state.errors.requirements[0]}
-          </p>
+          <p className={errorClass}>{state.errors.requirements[0]}</p>
         )}
       </div>
 
       {/* Priority */}
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
-          Priority
-        </label>
+        <label className={labelClass}>Project Priority</label>
 
         <select
           name="priority"
           defaultValue="MEDIUM"
-          className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500"
+          className={`${inputClass} cursor-pointer`}
         >
           <option value="LOW">Low</option>
           <option value="MEDIUM">Medium</option>
@@ -104,67 +104,69 @@ export default function CreateProjectForm({
         </select>
 
         {state.errors.priority?.[0] && (
-          <p className="mt-1 text-sm text-red-500">
-            {state.errors.priority[0]}
-          </p>
+          <p className={errorClass}>{state.errors.priority[0]}</p>
         )}
       </div>
 
-      {/* Dates */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Start Date
-          </label>
+      {/* Project Timeline */}
+      <div>
+        <p className="mb-3 text-sm font-semibold text-slate-800">
+          Project Timeline
+        </p>
 
-          <input
-            type="date"
-            name="startDate"
-            className="w-full rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass}>Start Date</label>
 
-          {state.errors.startDate?.[0] && (
-            <p className="mt-1 text-sm text-red-500">
-              {state.errors.startDate[0]}
-            </p>
-          )}
-        </div>
+            <input
+              type="date"
+              name="startDate"
+              className={inputClass}
+            />
 
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Due Date
-          </label>
+            {state.errors.startDate?.[0] && (
+              <p className={errorClass}>
+                {state.errors.startDate[0]}
+              </p>
+            )}
+          </div>
 
-          <input
-            type="date"
-            name="dueDate"
-            className="w-full rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-blue-500"
-          />
+          <div>
+            <label className={labelClass}>Due Date</label>
 
-          {state.errors.dueDate?.[0] && (
-            <p className="mt-1 text-sm text-red-500">
-              {state.errors.dueDate[0]}
-            </p>
-          )}
+            <input
+              type="date"
+              name="dueDate"
+              className={inputClass}
+            />
+
+            {state.errors.dueDate?.[0] && (
+              <p className={errorClass}>
+                {state.errors.dueDate[0]}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Form Message */}
       {state.message && (
-        <p
-          className={`text-sm ${
-            state.success ? "text-green-600" : "text-red-500"
+        <div
+          className={`rounded-xl px-4 py-3 text-sm font-medium ${
+            state.success
+              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {state.message}
-        </p>
+        </div>
       )}
 
       {/* Submit */}
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-xl bg-gradient-to-r from-[#2463A6] to-[#174B80] px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#174B80]/15 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#174B80]/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
       >
         {isPending ? "Creating Project..." : "Create Project"}
       </button>

@@ -31,17 +31,21 @@ export default function WorkspaceLayoutContent({
     pathname === `/workspace/${workspaceId}/ai` ||
     pathname.startsWith(`/workspace/${workspaceId}/ai/`);
 
+  // AI Workspace: Full viewport, no workspace sidebar
   if (isAIWorkspace) {
     return (
-      <div className="h-screen w-full overflow-hidden bg-slate-50">
-        {children}
+      <div className="flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-slate-50">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </main>
       </div>
     );
   }
 
+  // Regular Workspace
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
-      <aside className="h-screen shrink-0 overflow-hidden">
+    <div className="flex min-h-screen flex-col overflow-visible bg-white md:h-screen md:min-h-0 md:flex-row md:overflow-hidden">
+      <aside className="shrink-0 md:h-screen md:overflow-hidden">
         <WorkspaceSidebar
           workspaceId={workspaceId}
           workspaceName={workspaceName}
@@ -50,9 +54,9 @@ export default function WorkspaceLayoutContent({
         />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
-        <main className="min-h-0 flex-1 overflow-hidden">
-          <div className="h-full min-h-0 w-full overflow-x-hidden overflow-y-auto px-6 py-8 sm:px-8 lg:px-10 xl:px-12">
+      <div className="flex min-w-0 flex-1 flex-col bg-white md:min-h-0 md:overflow-hidden">
+        <main className="min-h-0 flex-1 md:overflow-hidden">
+          <div className="w-full overflow-x-hidden px-4 py-6 sm:px-8 sm:py-8 lg:px-10 xl:px-12 md:h-full md:overflow-y-auto">
             {children}
           </div>
         </main>
